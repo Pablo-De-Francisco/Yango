@@ -2,7 +2,7 @@
 // Recibe una grabación corta del micrófono (base64) y la transcribe con Gemini, para usarla como pregunta al asistente,
 // como mensaje al agente de datos o como indicación para el briefing. Usa la misma GEMINI_API_KEY.
 import { bearer, usuario, transcribir, errorHttp } from '../lib/copiloto.js';
-import { leerCuerpo, dentroDelLimite, cabecerasApi } from '../lib/seguridad.js';
+import { leerCuerpo, dentroDelLimite, dentroDelTopeDiario, AVISO_TOPE_DIARIO, cabecerasApi } from '../lib/seguridad.js';
 
 export const config = { maxDuration: 60 };
 
@@ -25,6 +25,7 @@ export default async function handler(req, res) {
     if (!datos || !/^[A-Za-z0-9+/=]+$/.test(datos)) return res.status(400).json({ error: 'No llegó el audio.' });
     if (datos.length > MAX_BASE64) return res.status(413).json({ error: 'La grabación es demasiado larga: máximo un minuto.' });
 
+    if (!(await dentroDelTopeDiario('escuchar'))) return res.status(429).json({ error: AVISO_TOPE_DIARIO });
     const permitido = await dentroDelLimite(user, 'escuchar', MAX_POR_HORA);
     if (permitido === false) return res.status(429).json({ error: `Llegaste al límite de ${MAX_POR_HORA} grabaciones por hora. Intenta más tarde.` });
 

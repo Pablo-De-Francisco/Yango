@@ -6,7 +6,7 @@
 // Variables de entorno en Vercel: GEMINI_API_KEY (o ANTHROPIC_API_KEY) y, para guardar, SUPABASE_SERVICE_ROLE_KEY.
 import { bearer, usuario, sbJson, sbFetch, generarJSON, errorHttp, proveedorIA } from '../lib/copiloto.js';
 import { correoConfigurado, crearTransporte, correoHtml } from '../lib/correo.js';
-import { leerCuerpo, escenarioValido, enteroValido, dentroDelLimite, exigirCaptcha, UUID, cabecerasApi } from '../lib/seguridad.js';
+import { leerCuerpo, escenarioValido, enteroValido, dentroDelLimite, exigirCaptcha, dentroDelTopeDiario, AVISO_TOPE_DIARIO, UUID, cabecerasApi } from '../lib/seguridad.js';
 
 export const config = { maxDuration: 60 };
 
@@ -255,6 +255,7 @@ export default async function handler(req, res) {
     if (necesitaServicio && !SERVICIO) return res.status(503).json({ error: 'El guardado de datos no está configurado por ahora.' });
     // conversar usa la IA: cada 5 consultas a la IA se pide de nuevo el CAPTCHA
     if (accion === 'conversar') {
+      if (!(await dentroDelTopeDiario('agente-conversar'))) return res.status(429).json({ error: AVISO_TOPE_DIARIO });
       const captcha = await exigirCaptcha(req, user, body.captchaToken);
       if (captcha) return res.status(captcha.status).json(captcha.body);
     }

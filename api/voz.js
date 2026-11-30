@@ -3,7 +3,7 @@
 // asistente RAG, agente de datos y briefing semanal. Usa la misma GEMINI_API_KEY; responde un WAV.
 // Variables opcionales: GEMINI_TTS_MODEL (modelo de voz) y VOZ_ASISTENTE / VOZ_AGENTE / VOZ_BRIEFING (nombre de la voz).
 import { bearer, usuario, errorHttp } from '../lib/copiloto.js';
-import { leerCuerpo, dentroDelLimite, cabecerasApi } from '../lib/seguridad.js';
+import { leerCuerpo, dentroDelLimite, dentroDelTopeDiario, AVISO_TOPE_DIARIO, cabecerasApi } from '../lib/seguridad.js';
 
 export const config = { maxDuration: 60 };
 
@@ -96,6 +96,7 @@ export default async function handler(req, res) {
     if (!texto) return res.status(400).json({ error: 'No hay texto para leer.' });
     if (texto.length > MAX_TEXTO) return res.status(413).json({ error: `El fragmento supera ${MAX_TEXTO} caracteres.` });
 
+    if (!(await dentroDelTopeDiario('voz'))) return res.status(429).json({ error: AVISO_TOPE_DIARIO });
     const permitido = await dentroDelLimite(user, 'voz', MAX_POR_HORA);
     if (permitido === false) return res.status(429).json({ error: `Llegaste al límite de ${MAX_POR_HORA} audios por hora. Intenta más tarde.` });
 
