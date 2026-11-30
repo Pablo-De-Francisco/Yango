@@ -1609,7 +1609,10 @@ async function onSignedIn(user) {
   $('#authGate').hidden = true;
   document.body.classList.remove('locked');
   $('#userEmail').textContent = user.email;
-  if (!$('#mailTo').value) $('#mailTo').value = user.email;
+  // solo el administrador puede enviar a otras personas (lo comprueba api/enviar-correo)
+  if (!state.isAdmin || !$('#mailTo').value) $('#mailTo').value = user.email;
+  $('#mailTo').readOnly = !state.isAdmin;
+  $('#mailTo').title = state.isAdmin ? '' : 'El resumen se envía a tu propio correo. Solo un administrador puede enviarlo a otras personas.';
   $('#userRole').textContent = state.isAdmin ? 'Administrador' : 'Usuario';
   $('#userRole').className = 'role' + (state.isAdmin ? ' admin' : '');
   $('#userBox').hidden = false;

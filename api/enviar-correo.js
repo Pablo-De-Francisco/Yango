@@ -1,7 +1,8 @@
-// Envía el briefing que el usuario tiene en pantalla al correo que escriba (función de servidor de Vercel: POST /api/enviar-correo).
-// Cualquier cuenta con sesión puede usarlo; el texto llega ya revisado/editado desde la pestaña Briefing.
+// Envía por correo el briefing que el usuario tiene en pantalla (función de servidor de Vercel: POST /api/enviar-correo).
+// Cualquier cuenta con sesión puede enviárselo a su propio correo; solo un administrador puede enviarlo a otras personas.
+// El texto llega ya revisado/editado desde la pestaña Briefing.
 // Variables de entorno en Vercel: SMTP_USER y SMTP_PASS (ver lib/correo.js).
-import { bearer, usuario, sbFetch, errorHttp } from '../lib/copiloto.js';
+import { bearer, usuario, sbFetch, sbJson, errorHttp } from '../lib/copiloto.js';
 import { correoConfigurado, crearTransporte, correoHtml, explicarFallo } from '../lib/correo.js';
 import { leerCuerpo, ESCENARIO, dentroDelLimite, ocultarCorreo, cabecerasApi } from '../lib/seguridad.js';
 
@@ -31,6 +32,11 @@ export default async function handler(req, res) {
     const asunto = sinSaltos(body.asunto || 'Briefing IA · Marketing Yango').trim().slice(0, 150);
     if (para.length > 254 || !EMAIL.test(para)) return res.status(400).json({ error: 'Escribe un correo válido.' });
     if (!texto) return res.status(400).json({ error: 'No hay texto para enviar.' });
+    // enviar a otra persona exige rol admin (si no se puede comprobar el rol, no se envía)
+    if (para !== String(user.email || '').toLowerCase()) {
+      const perfil = await sbJson(`perfiles?select=rol&id=eq.${user.id}`, { token }).catch(() => []);
+      if (perfil[0]?.rol !== 'admin') return res.status(403).json({ error: 'Solo un administrador puede enviar correos a otras personas. Usa tu propio correo.' });
+    }
     const escenario = ESCENARIO.test(String(body.escenario || '')) ? String(body.escenario) : null;
     const semana = Number.isInteger(Number(body.semana)) ? Number(body.semana) : null;
 
